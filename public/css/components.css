@@ -1116,7 +1116,7 @@
 .verpick__lead { margin: 0 0 .12rem; color: var(--text-md); font-size: max(calc(.16 * var(--t)), 12px); line-height: 1.6; }
 /* Two cards across on a wide screen. One column on a phone and on a short landscape (844×390). */
 .verpick__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem; max-height: min(6.4rem, 62svh); overflow: auto; align-items: stretch; }
-.verpick__row { min-width: 0; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); }
+.verpick__row { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); }
 /* [ASSUMED] The card reuses the 规程 lobby red / cream and the 盟约 mint. Not a new palette. */
 .verpick__row.is-reg {
   --reg-red: #e2412c; --reg-red-hi: #ff5b41; --reg-cream: #e8dfc4; --reg-ink: #0d0b0a;

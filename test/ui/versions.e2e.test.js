@@ -78,6 +78,14 @@ describe('official versions (real server, SP_VERSIONS=all)', { skip: !ENABLED &&
       assert.equal(await host.page.$$eval('.verpick__pick', (b) => b.length), VERSIONS.length, 'every enabled version');
       await sleep(600);
       await host.shot('picker');
+      // every card is its button: the row stretches to its tallest sibling (the preview notes), and 第二期下半's card
+      // used to keep an unclickable lower part that still looked pickable (the button covered ~65% of it)
+      const deadCards = await host.page.$$eval('.verpick__row', (rows) => rows.map((li) => {
+        const b = li.querySelector('.verpick__pick');
+        const row = li.getBoundingClientRect(), btn = b.getBoundingClientRect();
+        return btn.height >= row.height * 0.9 ? null : `${b.dataset.version}: ${Math.round(btn.height)} of ${Math.round(row.height)}px`;
+      }).filter(Boolean));
+      assert.deepEqual(deadCards, [], 'a card\'s button fills the card');
       await pickVersion(host, 'act1autochess');
       await waitState(host, (s) => s.kind === 'version' && s.version === 'act1autochess' && s.status === 'ready', 'the 第一期下半 set');
       assert.equal((await stateOf(host)).config, 'act1autochess');

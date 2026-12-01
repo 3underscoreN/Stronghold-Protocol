@@ -10,7 +10,8 @@ services:
       - ./data/local-fx.json:/app/data/local-fx.json:ro
     environment:
       - PORT=3000
-      - SP_COMBAT=server
+      - SP_BOT_REHERSAL=host
+      - SP_COMBAT=client
       - SP_VERIFY=off
     restart: unless-stopped
 

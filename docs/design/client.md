@@ -1245,8 +1245,10 @@ bottom-left 更换主题 (`ThemeEntry`: 规程 and every 盟约 version outside 
 (the dialog closes first; its cards, import and delete stay); a route change closes it, the back plate and Esc leave a
 sub-view first. Under the list, 导入主题包 (ours, §37.407): a `.zip` imported as 设置 → 界面主题 imports it
 (`uiTheme.js importThemeZip`: this device only, in use at once), then chosen in the list; the bar says 已导入主题「…」 or
-why not (`ui/themeImport.js packFailText`). The paid official 可露希尔 theme stays out of the repository and the packages:
-it is such a pack, imported by its owner.
+why not (`ui/themeImport.js packFailText`). 设置 → 界面主题 also lists the server's `theme-packs/*.zip` catalogue;
+choosing 从服务器导入 downloads that file and passes it through the same importer, so the resulting theme remains local
+to this browser. The paid official 可露希尔 theme stays out of the repository and the packages: it is such a pack,
+imported by its owner or provided by the server.
 - **Browse:** the chosen theme's preview (the pack's preview.webp, the official `skin_pre_*`; the built-in look shows
   ac_n_initial's art, a named plate without the local art [ASSUMED]); down the right `themeEntries` over `themeCards()` — the
   built-in look, the installed official packs, this browser's imports — under 更新时间, newest first or the exact reverse

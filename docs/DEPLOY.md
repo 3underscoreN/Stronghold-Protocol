@@ -281,12 +281,14 @@ https / wss 说明：页面通过 https 打开时客户端自动连接 `wss://�
 ```bash
 # A) 构建时下载素材（需要联网，约 720 MB）
 docker build -t stronghold-protocol --build-arg FETCH_ASSETS=1 .
-docker run -d --name stronghold -p 3000:3000 --restart unless-stopped stronghold-protocol
+docker run -d --name stronghold -p 3000:3000 --restart unless-stopped \
+  -v "$PWD/theme-packs:/app/theme-packs:ro" stronghold-protocol
 
 # B) 不把素材打进镜像：先在宿主机运行 node tools/setup.mjs，然后挂载
 docker build -t stronghold-protocol .
 docker run -d --name stronghold -p 3000:3000 --restart unless-stopped \
-  -v "$PWD/public/assets:/app/public/assets:ro" stronghold-protocol
+  -v "$PWD/public/assets:/app/public/assets:ro" \
+  -v "$PWD/theme-packs:/app/theme-packs:ro" stronghold-protocol
 ```
 
 **Docker Compose + Cloudflare Tunnel + Google 登录（OAuth2 Proxy）**：`docker-compose.yml` 中的 cloudflared 将公开 HTTPS 流量转发到 Nginx；Nginx 用 `auth_request` 保护页面和 `/ws`，OAuth2 Proxy 只在 Compose 内网提供服务，不单独发布端口。先在 Cloudflare 建立一个 locally-managed Tunnel，并在仓库根目录的 `cloudflared/` 保存其凭据 JSON，命名为 `credentials.json`。把 `cloudflared/config.yml` 中的 tunnel UUID 和 hostname 换成该 Tunnel 的 UUID 与你的域名；UUID 必须和凭据文件对应。将该 hostname 路由到 Tunnel（例如 `cloudflared tunnel route dns <Tunnel名称> game.example.com`）。凭据文件已列入 `.gitignore`，不要提交。
@@ -303,6 +305,8 @@ Copy-Item oauth2-proxy/allowed-emails.example oauth2-proxy/allowed-emails.txt
 编辑 `.env` 填入 Google 客户端 ID、客户端密钥、随机生成的 OAuth2 Proxy cookie secret，以及与 Google 中登记项完全一致的公开 HTTPS 回调 URL。编辑 `oauth2-proxy/allowed-emails.txt`，每行一个获准的 Google 账号邮箱。随后运行 `docker compose up -d`。不要把应用容器或 OAuth2 Proxy 的 `4180` 端口额外暴露到公网；Cloudflare Tunnel 不需要开放入站端口。
 
 `oauth2-proxy/alpha-config.yaml` 显式设置 `server.bindAddress: "0.0.0.0:4180"`（alpha 配置不会继承旧的 `OAUTH2_PROXY_HTTP_ADDRESS`），并启用 PKCE S256。配置通过通用 OIDC provider 向 Google 请求 `openid email profile`，并额外获取 `sub`、`email`、`name`、`picture`。页面启动时直接请求 OAuth2 Proxy 的同源 `/oauth2/userinfo`，在浏览器控制台输出返回对象，并单独输出 `additionalClaims.name` 作为 Google 显示名称诊断；不再使用应用的 `/auth/profile` 路由或 Nginx claim-header 转发。这个名称目前只记录在控制台，标题页仍使用玩家填写的代号。输出包含个人资料信息，不要公开分享；不要记录或分享 OAuth Cookie / token。Google UserInfo 文档：[OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)。Alpha 配置格式可能随 OAuth2 Proxy 版本变化，升级代理时请先按该版本验证配置（[v7.15.5 alpha 示例](https://github.com/oauth2-proxy/oauth2-proxy/blob/v7.15.5/contrib/local-environment/oauth2-proxy-alpha-config.yaml)）。
+
+把要提供的主题 ZIP 直接放进宿主机项目根目录的 `theme-packs/`（不放子目录，单包不超过 64 MB）；文件名去掉 `.zip` 后会显示在「设置 → 界面主题 → 服务器主题」。Compose 配置已只读挂载这个目录。玩家点击导入后，主题会下载并保存在各自的浏览器里，不会自动同步或应用给其他玩家。
 
 镜像从源码（`git clone`）构建，Releases 的整合包不含 `Dockerfile`。镜像基于 `node:22-alpine`，多阶段构建，只含生产依赖（包括 `ses@2.3.0` 和 `acorn@8.18.0`）；`public/vendor`（含 `ses.umd.js` / `acorn.mjs`）在构建时生成。构建阶段会删掉外部 AI / 语言模型集成的文件并写入 `server/release-without-llm`，与发布包同一道门（§35.66）：镜像里的服务器忽略 `SP_BOT_STRATEGY=external` 及相关变量，用内置 AI。`node_modules` 是镜像安装目录里的实际文件，不是指向镜像外的符号链接，脚本沙箱子进程可以在 `--allow-fs-read` 范围内读取。`.dockerignore` 排除了 `public/assets`（不会把宿主机素材打进构建上下文）；`public/fonts`、`data/assets.json` 和 `data/local-assets.json` 若存在会被复制进去。镜像根目录带 `CHANGELOG.md`（游戏内的「更新说明」读它）和许可证与说明（`LICENSE`、`NOTICE.md`、`THIRD-PARTY-NOTICES.md`），与发布包相同。环境变量同 README（`-e SP_VERIFY=sample` 等）；README 表里没有、服主还会用到的变量见 §13。健康检查：`GET /healthz`。
 
@@ -330,6 +334,7 @@ services:
       SP_VERIFY: "off"
       # SP_PLUGIN_SCRIPTS: sandbox
     volumes:
+      - ./theme-packs:/app/theme-packs:ro
       - stronghold-plugins:/app/plugins
 volumes:
   stronghold-plugins:

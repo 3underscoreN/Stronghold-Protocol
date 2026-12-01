@@ -33,6 +33,12 @@
 .theme-card__actions { display: flex; flex-wrap: wrap; gap: .06rem; align-items: center; }
 .theme-card__using { font-size: calc(.14 * var(--t)); color: var(--mint-400); }
 .theme-report { margin-top: .1rem; font-size: calc(.14 * var(--t)); color: var(--text-md); line-height: 1.6; overflow-wrap: anywhere; }
+.theme-server { margin-top: .16rem; }
+.theme-server__list { display: grid; gap: .06rem; }
+.theme-server__item { display: flex; align-items: center; justify-content: space-between; gap: .1rem; min-width: 0; padding: .08rem .1rem; border: 1px solid var(--line-2); }
+.theme-server__name { min-width: 0; overflow-wrap: anywhere; }
+.theme-server__note { margin: .06rem 0; font-size: calc(.14 * var(--t)); color: var(--text-md); }
+.theme-server__note.is-warn { color: var(--amber); }
 .sp-coarse .theme-page .btn { min-height: var(--tap-min); }
 
 /* ---- colours (official names → the element that already draws that thing) ---- */

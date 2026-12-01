@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { sanitizeSettings } from '../../public/js/ui/gameLogic/settings.js';
 import { createThemeLibrary } from '../../public/js/uiTheme.js';
 import { openZip } from '../../public/js/assetPack.js';
+import { fetchServerThemeCatalog, importServerThemePack, ThemeServerError } from '../../public/js/ui/themeServer.js';
 import { themeTemplateDocument, zipStored } from '../../tools/theme-template.mjs';
 import {
   BUILTIN_ID, THEME_LIMITS, VOICE_TRIGGERS, applyThemeTo, assessTheme, buyVoiceTrigger, createVoiceGate,
@@ -148,6 +149,42 @@ test('the whole pack is refused for a bad manifest, a reserved id, a path, or a 
   assert.equal(assess({}, [{ path: 'theme.json', size: 1 }]).code, 'bad-path');
   assert.equal(assess({}, [], { storedCount: THEME_LIMITS.packs }).code, 'too-many-packs');
   assert.equal(assess({}, [], { storedCount: THEME_LIMITS.packs, replace: true }).ok, true);
+});
+
+test('server theme packs are validated, size-limited, and passed through the normal local importer', async () => {
+  const entry = { filename: '可露希尔主题.zip', label: '可露希尔主题', size: 2 };
+  const themes = await fetchServerThemeCatalog(async (url, options) => {
+    assert.equal(url, '/theme-packs/index.json');
+    assert.deepEqual(options, { cache: 'no-store' });
+    return Response.json({ version: 1, themes: [entry] });
+  });
+  assert.deepEqual(themes, [entry]);
+
+  let imported = null;
+  const result = await importServerThemePack(entry, {
+    fetchImpl: async (url, options) => {
+      assert.equal(url, `/theme-packs/${encodeURIComponent(entry.filename)}`);
+      assert.deepEqual(options, { cache: 'no-cache' });
+      return new Response(new Uint8Array([1, 2]), { headers: { 'content-type': 'application/zip' } });
+    },
+    importZip: async (file) => {
+      imported = file;
+      return { ok: true, id: 'ac_s_closur' };
+    },
+  });
+  assert.equal(result.id, 'ac_s_closur');
+  assert.equal(imported.name, entry.filename);
+  assert.equal(imported.type, 'application/zip');
+  assert.equal(imported.size, 2);
+
+  await assert.rejects(
+    fetchServerThemeCatalog(async () => Response.json({ version: 1, themes: [{ ...entry, filename: '../bad.zip' }] })),
+    (error) => error instanceof ThemeServerError && error.code === 'catalog',
+  );
+  await assert.rejects(
+    importServerThemePack(entry, { fetchImpl: async () => new Response(null, { status: 413 }) }),
+    (error) => error instanceof ThemeServerError && error.code === 'too-big',
+  );
 });
 
 test('a bad file drops that key; an empty string is absent; prototype keys are ignored', () => {

@@ -218,6 +218,7 @@ test('the plugins folder defaults to the one beside the packs folder; a static i
   assert.equal(serveDirs({ packsDir: path.join(os.tmpdir(), 'x', 'packs') }).pluginsDir, path.join(os.tmpdir(), 'x', 'plugins'), 'a test\'s own packs: never this checkout\'s plugins');
   assert.equal(serveDirs({}).pluginsDir, path.join(ROOT, 'plugins'));
   assert.equal(serveDirs({ pluginsDir: '/p' }).pluginsDir, '/p');
+  assert.equal(serveDirs({}).themePacksDir, path.join(ROOT, 'theme-packs'));
   const root = exampleRoot();
   try {
     const body = writePackIndex(root);
@@ -253,6 +254,39 @@ test('the server: GET /plugins/index.json (never cached, the vanilla hash), a la
     for (const u of ['/packs/qac/plugin.json', '/packs/marathon/data/economy.json', '/packs/kit/sim/index.js', '/plugins/marathon/plugin.json',
       '/plugins/README.md', '/plugins/', '/plugins/config.json']) assert.equal((await get(u)).status, 404, u);
     assert.equal((await get('/plugins/index.json', { method: 'HEAD' })).status, 200);
+  } finally {
+    await srv.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the server theme catalogue lists only direct ZIP files and serves them without caching', async () => {
+  const root = exampleRoot();
+  const themePacksDir = path.join(root, 'theme-packs');
+  fs.mkdirSync(themePacksDir, { recursive: true });
+  const zip = Buffer.from('theme zip bytes');
+  fs.writeFileSync(path.join(themePacksDir, '可露希尔主题.zip'), zip);
+  fs.writeFileSync(path.join(themePacksDir, 'notes.txt'), 'not a theme pack');
+  fs.writeFileSync(path.join(themePacksDir, '.hidden.zip'), 'hidden');
+  fs.mkdirSync(path.join(themePacksDir, 'nested'));
+  fs.writeFileSync(path.join(themePacksDir, 'nested', 'nested.zip'), 'nested');
+  const { startServer } = await import('../../server/index.js');
+  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, publicDir: path.join(root, 'public'),
+    packsDir: path.join(root, 'packs'), pluginsDir: path.join(root, 'plugins'), themePacksDir });
+  try {
+    const index = await fetch(`${srv.url}/theme-packs/index.json`);
+    assert.equal(index.status, 200);
+    assert.equal(index.headers.get('cache-control'), 'no-store');
+    assert.deepEqual((await index.json()).themes, [{ filename: '可露希尔主题.zip', label: '可露希尔主题', size: zip.length }]);
+
+    const response = await fetch(`${srv.url}/theme-packs/${encodeURIComponent('可露希尔主题.zip')}`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'application/zip');
+    assert.equal(response.headers.get('cache-control'), 'no-cache');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), zip);
+    assert.equal((await fetch(`${srv.url}/theme-packs/%2e%2e%2fpackage.json`)).status, 404);
+    assert.equal((await fetch(`${srv.url}/theme-packs/notes.txt`)).status, 404);
+    assert.equal((await fetch(`${srv.url}/theme-packs/nested/nested.zip`)).status, 404);
   } finally {
     await srv.close();
     fs.rmSync(root, { recursive: true, force: true });

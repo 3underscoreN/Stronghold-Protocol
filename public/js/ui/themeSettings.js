@@ -5,11 +5,13 @@
 import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Button, MicroLabel, confirmDialog } from './components.js';
 import { t } from '../../../shared/i18n.js';
+import { THEME_LIMITS } from '../../../shared/uiTheme.js';
 import {
   BUILTIN_ID, applyThemeChoice, bootUiThemes, deleteTheme, importThemeFiles, importThemeZip, themeCards, themeStatus,
 } from '../uiTheme.js';
 import { openThemeScreen } from '../screens/themeScreen.js';
 import { packFailText } from './themeImport.js';
+import { fetchServerThemeCatalog, importServerThemePack } from './themeServer.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
@@ -59,10 +61,16 @@ export function ThemeSection({ activeId = '', onOpenScreen = null }) {
   const [report, setReport] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [serverThemes, setServerThemes] = useState({ loading: true, failed: false, themes: [] });
   const refresh = () => setCards(themeCards());
 
   useEffect(() => {
     let live = true;
+    fetchServerThemeCatalog().then((themes) => {
+      if (live) setServerThemes({ loading: false, failed: false, themes });
+    }, () => {
+      if (live) setServerThemes({ loading: false, failed: true, themes: [] });
+    });
     bootUiThemes().then(() => {
       if (!live) return;
       refresh();
@@ -97,6 +105,14 @@ export function ThemeSection({ activeId = '', onOpenScreen = null }) {
     if (!list || !list.length) return;
     setBusy(true);
     try { show(await importThemeFiles(list)); } finally { setBusy(false); }
+  };
+  const onServerTheme = async (entry) => {
+    setBusy(true);
+    try {
+      show(await importServerThemePack(entry));
+    } catch (e) {
+      setReport({ fail: e?.code === 'too-big' ? t('主题包太大') : t('无法导入服务器主题包，请稍后重试。') });
+    } finally { setBusy(false); }
   };
   const useTheme = async (id) => {
     setBusy(true);
@@ -176,6 +192,26 @@ export function ThemeSection({ activeId = '', onOpenScreen = null }) {
         </article>`;
       })}
     </div>
+    <section class="theme-server" aria-label=${t('服务器主题')}>
+      <div class="set-keys__head">
+        <span class="set-row__label">${t('服务器主题')}</span>
+      </div>
+      ${serverThemes.loading
+        ? html`<p class="theme-server__note">${t('加载中')}</p>`
+        : serverThemes.failed
+          ? html`<p class="theme-server__note is-warn" role="status">${t('无法读取服务器主题列表，请稍后重试。')}</p>`
+          : serverThemes.themes.length
+            ? html`<div class="theme-server__list">
+              ${serverThemes.themes.map((entry) => html`<div class="theme-server__item" key=${entry.filename}>
+                <span class="theme-server__name">${entry.label}</span>
+                ${entry.size > THEME_LIMITS.pack
+                  ? html`<span class="theme-server__note is-warn">${t('主题包太大')}</span>`
+                  : html`<${Button} variant="secondary" size="sm" disabled=${busy} onClick=${() => onServerTheme(entry)}
+                    data-testid="server-theme-import" data-filename=${entry.filename}>${t('从服务器导入')}<//>`}
+              </div>`)}
+            </div>`
+            : html`<p class="theme-server__note">${t('此服务器没有提供主题包。')}</p>`}
+    </section>
     ${report ? html`<div class="theme-report" data-testid="theme-report" role="status">
       ${report.fail ? html`<p>${report.fail}</p>` : html`
         <p>${t('导入完成')}</p>

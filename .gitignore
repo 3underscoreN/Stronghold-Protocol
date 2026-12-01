@@ -49,6 +49,10 @@ plugins/*
 !plugins/AGENTS.md
 !plugins/_template/
 
+# Server-provided UI theme packs are local operator data, not repository assets.
+/theme-packs/*
+!/theme-packs/.gitkeep
+
 # --- tests & logs ----------------------------------------------------------------------------------
 test/e2e/out/
 logs/

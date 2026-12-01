@@ -2,12 +2,14 @@
 
 从零做一个主题包的中文教程（颜色和图位一览、九宫格、横幅、语音、动图和 Spine 动态角色、自测和分享，附示例包）见 [THEME-GUIDE.md](THEME-GUIDE.md)；这一页是格式规格。
 
-界面主题是玩家在自己的浏览器里导入的界面皮肤。它只装饰这一台设备上的画面：不上传，服务器不参与，其他玩家看不到，也不改对局。它按网址保存在浏览器里：同一个地址的服务器换了版本也还在，换了地址或端口要重新导入。格式在下面。
+界面主题是玩家在自己的浏览器里导入的界面皮肤。它只装饰这一台设备上的画面：不上传，其他玩家看不到，也不改对局。服主可以把 `.zip` 放进服务器根目录的 `theme-packs/`，玩家在「设置 → 界面主题」里一键下载并导入；导入后仍只保存在该玩家的浏览器里。主题按网址保存在浏览器里：同一个地址的服务器换了版本也还在，换了地址或端口要重新导入。格式在下面。
 
 An **interface theme** is a pack this browser imported. It is not a plugin. A plugin is installed by the server's
 owner in `plugins/` ([PLUGINS.md](PLUGINS.md)): a cosmetic plugin can be room-wide or personal and may replace
 operator art, models and voices. A theme cannot change gameplay, the battle record, `cs` / `vs`, or operator /
-enemy art. It restyles panels, colours, phase plates and a few voice lines on this screen only.
+enemy art. It restyles panels, colours, phase plates and a few voice lines on this screen only. The server may offer
+ZIPs from its root `theme-packs/` directory; importing one downloads it and stores it in this browser, not for other
+players.
 
 The built-in look is 「卫戍协议终端」. Choosing it clears the pack. [ASSUMED] That card stays today's look, even
 though the official default skin `ac_n_initial` has the same name. The official art is a separate card,
@@ -79,7 +81,9 @@ that pack and does not count as a new one.
 
 Packs live in this browser's IndexedDB (`sp-ui-themes`). The choice is the setting `uiTheme` (empty means the
 built-in look). Every storage call is caught. When storage is blocked, the import still works for this visit and
-the page says so. Switching applies at once. A missing file falls back to the built-in look for that slot only.
+the page says so. A server catalogue lists direct-child `.zip` files from `theme-packs/` (up to 64 MB each); selecting
+one downloads and imports it through the same validator as a local ZIP. The filename without `.zip` is shown in the
+catalogue. Switching applies at once. A missing file falls back to the built-in look for that slot only.
 
 Design tokens (`tokens`) use the same allowlist and grammar as a cosmetic plugin (`shared/plugins/theme.js`,
 `THEME_TOKENS` / `acceptThemeValue`). They are written on `<html>` and recolor every screen this player sees,

@@ -257,6 +257,8 @@ test('wiring: the lobby entry in every version outside 经典界面, 设置 → 
   assert.match(screen, /data-testid="theme-screen-import"/);
   assert.match(screen, /<input ref=\$\{zipRef\} type="file" accept="\.zip,application\/zip" class="theme-file"/);
   assert.match(read('public/js/ui/themeSettings.js'), /import \{ packFailText \} from '\.\/themeImport\.js';/, 'one wording of a failed import');
+  assert.match(read('public/js/ui/themeSettings.js'), /import \{ fetchServerThemeCatalog, importServerThemePack \} from '\.\/themeServer\.js';/);
+  assert.match(read('public/js/ui/themeSettings.js'), /data-testid="server-theme-import"/);
   // the import's line shows beside the broken-theme line, and a 设置主题 clears an old one (review)
   assert.match(screen, /\$\{note \? html`<p class=\$\{cx\('tscr__note', note\.ok && 'is-ok'\)\}/);
   assert.match(screen, /const apply = async \(\) => \{\n\s+if \(!chosen \|\| busy\) return;\n\s+setBusy\(true\);\n\s+setNote\(null\);/);

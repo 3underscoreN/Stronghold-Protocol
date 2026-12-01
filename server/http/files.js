@@ -28,6 +28,7 @@ export const MIME = Object.freeze({
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8',
+  '.zip': 'application/zip',
   '.xml': 'application/xml; charset=utf-8',
   '.atlas': 'text/plain; charset=utf-8',
   '.skel': 'application/octet-stream',

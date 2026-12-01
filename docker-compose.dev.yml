@@ -5,6 +5,7 @@ services:
     container_name: stronghold_protocol_app_container
     volumes:
       - ./public/assets:/app/public/assets:ro
+      - ./theme-packs:/app/theme-packs:ro
       - ./data/local-assets.json:/app/data/local-assets.json:ro
       - ./data/local-fx.json:/app/data/local-fx.json:ro
     environment:
